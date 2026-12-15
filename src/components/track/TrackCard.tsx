@@ -1,10 +1,11 @@
 "use client";
 
 import Image from "next/image";
-import { Play, Pause, Heart } from "lucide-react";
-import { useState } from "react";
+import { Play, Pause } from "lucide-react";
 import { usePlayer, type QueueTrack } from "@/store/player-store";
 import { formatPlays, formatTime } from "@/lib/utils";
+import { TrackQueueActions } from "./TrackQueueActions";
+import { LikeTrackButton } from "./LikeTrackButton";
 
 export function TrackCard({ track, queue }: { track: QueueTrack; queue: QueueTrack[] }) {
   const { current, isPlaying, play } = usePlayer();
@@ -22,9 +23,10 @@ export function TrackCard({ track, queue }: { track: QueueTrack; queue: QueueTra
           <div className="grid h-full w-full place-items-center text-4xl">🎵</div>
         )}
         <button
-          aria-label="play"
+          type="button"
+          aria-label={active && isPlaying ? `พัก ${track.title}` : `เล่น ${track.title}`}
           className={`absolute bottom-2 right-2 grid h-11 w-11 place-items-center rounded-full bg-brand text-black shadow-lg transition-all hover:scale-105 hover:bg-brand-light ${
-            active ? "opacity-100" : "translate-y-2 opacity-0 group-hover:translate-y-0 group-hover:opacity-100"
+            active ? "opacity-100" : "sm:translate-y-2 sm:opacity-0 group-hover:translate-y-0 group-hover:opacity-100 focus-visible:translate-y-0 focus-visible:opacity-100"
           }`}
         >
           {active && isPlaying ? (
@@ -34,8 +36,16 @@ export function TrackCard({ track, queue }: { track: QueueTrack; queue: QueueTra
           )}
         </button>
       </div>
-      <p className="mt-2.5 truncate text-sm font-semibold">{track.title}</p>
-      <p className="truncate text-[13px] text-zinc-400">{track.artist}</p>
+      <div className="mt-2.5 flex items-center justify-between gap-1">
+        <div className="min-w-0">
+          <p className="truncate text-sm font-semibold">{track.title}</p>
+          <p className="truncate text-[13px] text-zinc-400">{track.artist}</p>
+        </div>
+        <div className="flex shrink-0 items-center">
+          <LikeTrackButton track={track} />
+          <TrackQueueActions track={track} />
+        </div>
+      </div>
     </div>
   );
 }
@@ -50,13 +60,12 @@ export function TrackRow({
   index: number;
 }) {
   const { current, isPlaying, play } = usePlayer();
-  const [liked, setLiked] = useState(false);
   const active = current?.id === track.id;
 
   return (
     <div
       onClick={() => play(track, queue)}
-      className={`group grid cursor-pointer grid-cols-[28px_1fr_auto] items-center gap-3 rounded-lg px-2 py-2 transition sm:grid-cols-[28px_44px_1fr_90px_60px] ${
+      className={`group grid cursor-pointer grid-cols-[28px_1fr_auto] items-center gap-3 rounded-lg px-2 py-2 transition sm:grid-cols-[28px_44px_1fr_90px_auto] ${
         active ? "bg-surface-hover" : "hover:bg-surface-raised"
       }`}
     >
@@ -74,29 +83,29 @@ export function TrackRow({
           <div className="grid h-full w-full place-items-center">🎵</div>
         )}
       </div>
-      <div className="min-w-0">
-        <p className={`truncate text-sm font-medium ${active ? "text-brand" : ""}`}>
+      <button
+        type="button"
+        onClick={(event) => {
+          event.stopPropagation();
+          play(track, queue);
+        }}
+        aria-label={active && isPlaying ? `พัก ${track.title}` : `เล่น ${track.title}`}
+        className="min-w-0 text-left"
+      >
+        <span className={`block truncate text-sm font-medium ${active ? "text-brand" : ""}`}>
           {track.title}
-        </p>
-        <p className="truncate text-[13px] text-zinc-400">{track.artist}</p>
-      </div>
+        </span>
+        <span className="block truncate text-[13px] text-zinc-400">{track.artist}</span>
+      </button>
       <span className="hidden text-right text-[13px] tabular-nums text-zinc-500 sm:block">
         {formatPlays(track.plays ?? 0)}
       </span>
-      <div className="flex items-center justify-end gap-3">
-        <button
-          onClick={(e) => {
-            e.stopPropagation();
-            setLiked((v) => !v);
-          }}
-          className={liked ? "text-brand" : "text-zinc-600 hover:text-white"}
-          aria-label="like"
-        >
-          <Heart size={16} fill={liked ? "currentColor" : "none"} />
-        </button>
-        <span className="w-10 text-right text-[13px] tabular-nums text-zinc-500">
+      <div className="flex items-center justify-end gap-1.5 sm:gap-3">
+        <LikeTrackButton track={track} />
+        <span className="hidden w-10 text-right text-[13px] tabular-nums text-zinc-500 min-[360px]:block">
           {formatTime(track.duration ?? 0)}
         </span>
+        <TrackQueueActions track={track} />
       </div>
     </div>
   );

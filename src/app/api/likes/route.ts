@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { likes, tracks } from "@/lib/schema";
-import { eq } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import { getUserId } from "@/lib/current-user";
 
 export async function GET() {
@@ -12,10 +12,11 @@ export async function GET() {
       .select({ track: tracks })
       .from(likes)
       .innerJoin(tracks, eq(likes.trackId, tracks.id))
-      .where(eq(likes.userId, userId));
+      .where(eq(likes.userId, userId))
+      .orderBy(desc(likes.createdAt));
     return NextResponse.json({ tracks: rows.map((r) => r.track) });
   } catch {
-    return NextResponse.json({ tracks: [] });
+    return NextResponse.json({ error: "โหลดเพลงที่ถูกใจไม่สำเร็จ" }, { status: 500 });
   }
 }
 

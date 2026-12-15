@@ -22,23 +22,22 @@ export default function RegisterPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(form)
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "สมัครไม่สำเร็จ");
-      // สมัครเสร็จล็อกอินให้เลย
+      if (!res.ok) {
+        const data = await res.json().catch(() => null);
+        setError(data?.error ?? "สมัครสมาชิกไม่สำเร็จ กรุณาลองใหม่");
+        return;
+      }
+
       const login = await signIn("credentials", {
         email: form.email,
         password: form.password,
         redirect: false,
         callbackUrl: "/"
-      });
-      if (login?.error) {
-        router.push("/login");
-        return;
-      }
-      router.push("/");
+      }).catch(() => null);
+      router.push(login?.ok && !login.error ? "/" : "/login");
       router.refresh();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "สมัครไม่สำเร็จ");
+    } catch {
+      setError("ส่งข้อมูลสมัครสมาชิกไม่สำเร็จ ตรวจสอบการเชื่อมต่อแล้วลองใหม่");
     } finally {
       setBusy(false);
     }
@@ -81,7 +80,7 @@ export default function RegisterPage() {
             placeholder="••••••"
           />
         </div>
-        {error && <p className="text-[13px] text-red-400">{error}</p>}
+        {error && <p role="alert" className="text-[13px] text-red-400">{error}</p>}
         <button className="btn-brand w-full py-2.5" disabled={busy}>
           {busy ? <Loader2 size={16} className="mx-auto animate-spin" /> : "สมัครสมาชิก"}
         </button>
